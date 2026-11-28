@@ -1,4 +1,4 @@
-"""Exercise the signed release gate without calling GitHub."""
+"""Exercise the release gate without calling GitHub."""
 
 from __future__ import annotations
 
@@ -28,7 +28,8 @@ def gate(tmp_path: Path) -> dict[str, str]:
         '#!/bin/sh\ncase "$*" in\n'
         '*deployment-branch-policies*) printf "%s\\n" "$PAGES"; '
         'exit "${PAGE_STATUS:-0}" ;;\n'
-        '*) printf "%s\\n" "$POLICY" ;;\nesac\n'
+        '*) printf "%s\\n" "$POLICY" ;;\nesac\n',
+        encoding="utf-8",
     )
     gh.chmod(0o755)
     env = {
@@ -88,83 +89,59 @@ def test_production_policy(
     assert (result.returncode == 0) is ok, result.stderr
 
 
-def test_tag_signature_and_main_ancestry(tmp_path: Path, gate: dict[str, str]) -> None:
-    gnupg = tmp_path / "signing"
-    gnupg.mkdir(mode=0o700)
-    identity = "Test release <release@example.invalid>"
-    signing_env = gate | {"GNUPGHOME": str(gnupg)}
-
-    def run(*args: str) -> str:
+def test_release_tag_and_main_ancestry(tmp_path: Path, gate: dict[str, str]) -> None:
+    def git(*args: str) -> str:
         return subprocess.check_output(
-            args, cwd=tmp_path, env=signing_env, text=True
+            [
+                "git",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=release@example.invalid",
+                "-c",
+                "commit.gpgSign=false",
+                "-c",
+                "tag.gpgSign=false",
+                *args,
+            ],
+            cwd=tmp_path,
+            env=gate,
+            text=True,
         ).strip()
 
-    run(
-        "gpg",
-        "--batch",
-        "--passphrase",
-        "",
-        "--quick-generate-key",
-        identity,
-        "ed25519",
-        "sign",
-        "1d",
-    )
-    run("git", "init", "--quiet")
-    run(
-        "git",
-        "-c",
-        f"user.name={identity}",
-        "-c",
-        "user.email=release@example.invalid",
-        "commit",
-        "--allow-empty",
-        "-m",
-        "fixture",
-    )
-    sha = run("git", "rev-parse", "HEAD")
-    run("git", "update-ref", "refs/remotes/origin/main", sha)
-    run(
-        "git",
-        "-c",
-        "user.name=Test",
-        "-c",
-        "user.email=release@example.invalid",
-        "tag",
-        "-s",
-        "-u",
-        identity,
-        "v1.0.0",
-        "-m",
-        "signed",
-    )
-    run("git", "tag", "v1.0.1")
-    run(
-        "git",
-        "update-ref",
-        "refs/tags/v1.0.2",
-        run("git", "rev-parse", "refs/tags/v1.0.0"),
-    )
-    verify_env = gate | {
-        "GITHUB_EVENT_NAME": "push",
-        "GITHUB_SHA": sha,
-        "RELEASE_TAG_PUBLIC_KEY": run("gpg", "--armor", "--export", identity),
-    }
+    git("init", "--quiet")
+    git("commit", "--allow-empty", "-m", "fixture")
+    sha = git("rev-parse", "HEAD")
+    git("update-ref", "refs/remotes/origin/main", sha)
+    git("tag", "-a", "v1.0.0", "-m", "annotated")
+    git("tag", "v1.0.1")
+    annotated = git("rev-parse", "refs/tags/v1.0.0")
+    git("update-ref", "refs/tags/v1.0.2", annotated)
 
-    def verify(name: str) -> subprocess.CompletedProcess[str]:
+    def verify(name: str, event_sha: str = sha) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["bash", str(SCRIPT)],
             cwd=tmp_path,
-            env=verify_env
-            | {"GITHUB_REF": f"refs/tags/{name}", "GITHUB_REF_NAME": name},
+            env=gate
+            | {
+                "GITHUB_EVENT_NAME": "push",
+                "GITHUB_SHA": event_sha,
+                "GITHUB_REF": f"refs/tags/{name}",
+                "GITHUB_REF_NAME": name,
+            },
             capture_output=True,
             text=True,
             check=False,
         )
 
-    signed = verify("v1.0.0")
-    assert signed.returncode == 0, signed.stderr
-    assert "Expected an annotated tag" in verify("v1.0.1").stderr
-    assert "Signed tag name does not match" in verify("v1.0.2").stderr
-    run("git", "update-ref", "-d", "refs/remotes/origin/main")
-    assert "tagged commit must be in main history" in verify("v1.0.0").stderr
+    for name, event_sha in [("v1.0.0", annotated), ("v1.0.1", sha)]:
+        result = verify(name, event_sha)
+        assert result.returncode == 0, result.stderr
+    assert "Annotated tag name does not match" in verify("v1.0.2").stderr
+    git("commit", "--allow-empty", "-m", "not in main")
+    git("tag", "v1.0.3")
+    assert "must point to the same commit" in verify("v1.0.3").stderr
+    assert (
+        "tagged commit must be in main history"
+        in verify("v1.0.3", git("rev-parse", "HEAD")).stderr
+    )
