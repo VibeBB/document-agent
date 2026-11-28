@@ -17,14 +17,18 @@ installation steps are in the [product README](../README.md).
 
 ## Release process
 
-1. On a branch from `main`, run `uv run python scripts/bump_version.py X.Y.Z`
+1. Run `git ls-remote --exit-code --tags origin refs/tags/vX.Y.Z` with the
+   intended version. Continue only if it finds no tag (exit status 2).
+   If the tag exists, choose another version; if the lookup fails, resolve
+   the error before proceeding.
+2. On a branch from `main`, run `uv run python scripts/bump_version.py X.Y.Z`
    locally with the new version. This keeps the plugin manifest, package,
    skill frontmatter, and lockfile in sync.
-2. Open a PR for the version changes and merge it after the required reviews
+3. Open a PR for the version changes and merge it after the required reviews
    and checks. Confirm CI passed on the resulting `main` commit.
-3. Create a `vX.Y.Z` tag on that commit and push that exact tag. Both
+4. Create a `vX.Y.Z` tag on that commit and push that exact tag. Both
    lightweight and annotated tags are accepted; no signature is required.
-4. **Release** verifies the tag, version, main ancestry, and the
+5. **Release** verifies the tag, version, main ancestry, and the
    `production` environment policy. It runs CI, smoke-tests the plugin
    install at the tagged commit, and builds its ZIP. After a reviewer
    approves the deployment, it publishes the ZIP against the existing tag.
