@@ -85,9 +85,10 @@ def test_bump(tmp_path: Path, bump: str, expected: str) -> None:
     assert _versions(root) == [expected] * 5
 
 
-def test_set_version(tmp_path: Path) -> None:
+@pytest.mark.parametrize("option", [(), ("--set",)])
+def test_set_version(tmp_path: Path, option: tuple[str, ...]) -> None:
     root = _make_repo(tmp_path)
-    proc = _run("--set", "2.5.0", "--root", str(root))
+    proc = _run(*option, "2.5.0", "--root", str(root))
     assert proc.returncode == 0
     assert proc.stdout.strip() == "2.5.0"
     assert _versions(root) == ["2.5.0"] * 5

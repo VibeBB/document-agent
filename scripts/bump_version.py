@@ -100,6 +100,7 @@ def _apply(root: Path, old: str, new: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("version", nargs="?", metavar="X.Y.Z")
     group.add_argument("--bump", choices=["patch", "minor", "major"])
     group.add_argument("--set", dest="set_version", metavar="X.Y.Z")
     group.add_argument(
@@ -118,14 +119,13 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(args.root)
     if args.list_files:
-        # The release workflow stages exactly this list; VERSION_FILES plus
-        # uv.lock is the complete set _apply may write.
         print("\n".join([*VERSION_FILES, UV_LOCK]))
         return 0
     try:
         current = _check_consistent(_read_versions(root))
-        if args.set_version:
-            new = args.set_version.lstrip("v")
+        requested = args.version or args.set_version
+        if requested:
+            new = requested.lstrip("v")
             if not SEMVER_RE.match(new):
                 raise BumpError(f"--set '{new}' is not X.Y.Z")
             if not _gt(new, current):

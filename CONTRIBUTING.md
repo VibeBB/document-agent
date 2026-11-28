@@ -55,8 +55,9 @@ impact.
 
 ## Releases
 
-Contributors should not bump versions. Maintainers run **Release bump PR**
-on `main`, review and merge the PR after its required checks pass, and push a
-version tag from the verified `main` commit. The tag starts
+Contributors should not bump versions. Maintainers run
+`uv run python scripts/bump_version.py X.Y.Z` locally, open and merge a PR
+for the version changes after its required checks pass, and push a version
+tag from the verified `main` commit. The tag starts
 **Release**, which publishes only after `production` approval. See the
 [release process](docs/operations.md#release-process) for the full procedure.

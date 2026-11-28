@@ -17,13 +17,11 @@ installation steps are in the [product README](../README.md).
 
 ## Release process
 
-1. Run **Release bump PR** on `main`. Select `patch`, `minor`, or `major`
-   (default `patch`), or supply a higher explicit `X.Y.Z`. The script keeps
-   the plugin manifest, package, skill frontmatter, and lockfile in sync.
-   `dry_run` checks the version and tag availability without opening a PR.
-2. If GitHub puts the bot PR's Actions runs in approval-required status,
-   approve those runs. Review and merge the bump PR after its required PR
-   checks pass, then confirm CI passed on the resulting main commit.
+1. On a branch from `main`, run `uv run python scripts/bump_version.py X.Y.Z`
+   locally with the new version. This keeps the plugin manifest, package,
+   skill frontmatter, and lockfile in sync.
+2. Open a PR for the version changes and merge it after the required reviews
+   and checks. Confirm CI passed on the resulting `main` commit.
 3. Create a `vX.Y.Z` tag on that commit and push that exact tag. Both
    lightweight and annotated tags are accepted; no signature is required.
 4. **Release** verifies the tag, version, main ancestry, and the
@@ -170,10 +168,6 @@ sdk/tools `==1.54.0` -> `==1.55.1`, ruff `==0.17.0` -> `==0.17.1`, uv `==0.13.0`
   and `zizmor`. Python 3.14 is not a required check. No `pull_request` trigger
   may gain a paths filter, or a required check can be skipped and auto-merge
   stalls.
-- **"Allow GitHub Actions to create and approve pull requests"** must stay
-  on so **Release bump PR** can open a version-bump PR. The workflow does
-  not approve or merge the PR; a maintainer handles review and merge under
-  the normal `main` rules after the required checks pass.
 
 ## CI runner network auditing
 
@@ -212,9 +206,8 @@ The following live in repository Settings rather than code:
 - The Dependency graph must stay enabled for `dependency-review.yml` to
   evaluate pull requests.
 - Configure the `production` environment as
-  described in the [release process](#release-process). The `dry_run`
-  input on **Release bump PR** checks only version and tag availability;
-  **Release** verifies, smoke-tests, and builds after a version tag push.
+  described in the [release process](#release-process). **Release** verifies,
+  smoke-tests, and builds after a version tag push.
 
 
 - 2026-11-21: Dependency sweep. sdk/tools `==1.62.0` -> `==1.63.1`, uv `==0.13.8`
