@@ -115,7 +115,7 @@ def test_open_bump_pr_only(bump: tuple[Path, dict[str, str], Path]) -> None:
     repo, env, calls = bump
     result = _run(env)
     assert result.returncode == 0, result.stderr
-    log = calls.read_text()
+    log = calls.read_text(encoding="utf-8")
     assert [line for line in log.splitlines() if line.startswith("git push ")] == [
         f"git push origin HEAD:refs/heads/{BUMP_BRANCH}"
     ]
@@ -123,25 +123,27 @@ def test_open_bump_pr_only(bump: tuple[Path, dict[str, str], Path]) -> None:
     assert "gh pr merge" not in log
     assert "gh release" not in log
     assert all(str(path) in log for path in VERSION_FILES)
-    assert all("0.1.1" in (repo / path).read_text() for path in VERSION_FILES)
+    assert all(
+        "0.1.1" in (repo / path).read_text(encoding="utf-8") for path in VERSION_FILES
+    )
 
 
 def test_existing_pr_is_reused(bump: tuple[Path, dict[str, str], Path]) -> None:
     repo, env, calls = bump
     result = _run(env | {"EXISTING_PR": PR_URL})
     assert result.returncode == 0, result.stderr
-    log = calls.read_text()
+    log = calls.read_text(encoding="utf-8")
     assert "gh pr list" in log
     assert "git push" not in log
     assert "gh pr create" not in log
-    assert 'version = "0.1.0"' in (repo / "pyproject.toml").read_text()
+    assert 'version = "0.1.0"' in (repo / "pyproject.toml").read_text(encoding="utf-8")
 
 
 def test_resume_pushed_branch(bump: tuple[Path, dict[str, str], Path]) -> None:
     _, env, calls = bump
     result = _run(env | {"BRANCH_STATUS": "0"})
     assert result.returncode == 0, result.stderr
-    log = calls.read_text()
+    log = calls.read_text(encoding="utf-8")
     assert f"git fetch --no-tags origin refs/heads/{BUMP_BRANCH}" in log
     assert "git push" not in log
     assert "gh pr create" in log
@@ -152,7 +154,7 @@ def test_dry_run_does_not_write(bump: tuple[Path, dict[str, str], Path]) -> None
     before = [(repo / path).read_bytes() for path in VERSION_FILES]
     result = _run(env | {"DRY_RUN": "true", "SET_VERSION": "v1.0.0"})
     assert result.returncode == 0, result.stderr
-    assert calls.read_text().splitlines() == [
+    assert calls.read_text(encoding="utf-8").splitlines() == [
         "git ls-remote --exit-code --tags origin refs/tags/v1.0.0"
     ]
     assert [(repo / path).read_bytes() for path in VERSION_FILES] == before
@@ -175,5 +177,6 @@ def test_refuses_invalid_or_unverified_version(
     assert result.returncode != 0
     assert error in result.stderr
     if calls.exists():
-        assert "git push" not in calls.read_text()
-        assert "gh pr create" not in calls.read_text()
+        log = calls.read_text(encoding="utf-8")
+        assert "git push" not in log
+        assert "gh pr create" not in log
