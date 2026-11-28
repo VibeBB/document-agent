@@ -17,33 +17,24 @@ installation steps are in the [product README](../README.md).
 
 ## Release process
 
-Run the `release` workflow manually with `workflow_dispatch`. Select a `bump`
-input (`patch`/`minor`/`major`, defaulting to `patch`) or a `version` input
-(an explicit `X.Y.Z` override). Setting `dry_run` rehearses the pipeline:
-it validates the version arithmetic and runs verify, install-smoke, and the
-release build against HEAD, but commits nothing, pushes nothing, and skips
-the tag and Release — use it to exercise the workflow before a real release.
-It runs only on `main`:
+1. Run **Release bump PR** on `main`. Select `patch`, `minor`, or `major`
+   (default `patch`), or supply a higher explicit `X.Y.Z`. The script keeps
+   the plugin manifest, package, skill frontmatter, and lockfile in sync.
+   `dry_run` checks the version and tag availability without opening a PR.
+2. If GitHub puts the bot PR's Actions runs in approval-required status,
+   approve those runs. Review and merge the bump PR after its required PR
+   checks pass, then confirm CI passed on the resulting main commit.
+3. Sign an annotated `vX.Y.Z` tag on that commit and push that exact tag.
+   Configure the armored OpenPGP public key in the repository Actions
+   variable `RELEASE_TAG_PUBLIC_KEY`. Do not put a private key in Actions.
+4. **Release** verifies the tag, version, main ancestry, and the
+   `production` environment policy. It runs CI, smoke-tests the plugin
+   install at the tagged commit, and builds its ZIP. After a reviewer
+   approves the deployment, it publishes the ZIP against the existing tag.
 
-1. **bump-version** — `scripts/release_bump.sh` drives the state machine:
-   `scripts/bump_version.py` checks the versions in
-   `plugins/doc/.plugin/plugin.json`, `pyproject.toml`, the `doc-lint` and
-   `doc-craft` `SKILL.md` files, and `uv.lock`, writes the new version, and
-   checks that the `v<version>` tag does not exist. When the ruleset rejects
-   a direct push to main, the bump goes through an auto-merged pull request.
-   An explicit `version` equal to the current version releases `main` HEAD.
-   The script's branches are covered by `tests/test_release_bump.py`, which
-   stubs `gh`/`git` and rehearses dry-run, direct-push, and PR-fallback
-   flows.
-2. **verify** — the normal CI through the reusable workflow.
-3. **install-smoke** — `scripts/smoke_install_plugin.py` installs from the
-   target SHA with `install_plugin` and checks agents, skills, commands, and
-   hooks.
-4. **release** — zips `plugins/doc` (with `LICENSE` and
-   `THIRD_PARTY_NOTICES.md`), and creates the tag and Release. (The shipped
-   examples are linted by the verify job at the same SHA.)
-
-If any step fails, neither a tag nor a Release is created.
+Set `production` to require reviewers and allow only tag pattern `v*`;
+disable administrator bypass. The workflow never creates or changes tags.
+If a check fails, diagnose it before retrying; do not move the tag.
 
 ## Updating the plugin
 
@@ -255,4 +246,3 @@ When sweeping dependencies to latest releases:
 
 - 2026-10-29: Added `scripts/lint_workflows_local.sh`
   for local workflow lint parity with workflow-lint.yml.
-
