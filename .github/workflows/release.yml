@@ -1,78 +1,65 @@
 name: Release
 
 on:
-  workflow_dispatch:
-    inputs:
-      bump:
-        description: "Version bump kind"
-        required: false
-        default: patch
-        type: choice
-        options: [patch, minor, major]
-      version:
-        description: "Explicit X.Y.Z override; leave empty to bump"
-        required: false
-        type: string
-      dry_run:
-        description: "Rehearse the release: validate version arithmetic and run the downstream verify/install-smoke/build jobs against HEAD without committing, pushing, tagging, or releasing"
-        required: false
-        default: false
-        type: boolean
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/scripts/validate_release.sh"
 
 permissions:
   contents: read
 
 concurrency:
-  group: release
-  cancel-in-progress: false
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  bump-version:
+  validate:
     runs-on: ubuntu-26.04
-    # Covers the slow path: direct-push rejection → bump PR + dispatched
-    # checks + merge queue wait.
-    timeout-minutes: 45
+    timeout-minutes: 5
     permissions:
-      actions: write # dispatches ci/workflow-lint and approves action_required runs on the bump branch
-      contents: write # pushes the version-bump commit (or fallback PR branch)
-      pull-requests: write # opens and auto-merges the fallback version-bump PR
+      actions: read
+      contents: read
     outputs:
-      version: ${{ steps.bump.outputs.version }}
-      tag: ${{ steps.bump.outputs.tag }}
-      sha: ${{ steps.bump.outputs.sha }}
-    # No actions/cache usage: forbid restore and save entirely.
-    cache-mode: none
+      sha: ${{ steps.source.outputs.sha }}
+      version: ${{ steps.source.outputs.version }}
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
           disable-telemetry: true
-      - name: Require main
-        env:
-          REF: ${{ github.ref }}
-        run: |
-          test "$REF" = "refs/heads/main"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          persist-credentials: true
-      - name: Bump version files
-        id: bump
+          persist-credentials: false
+      - name: Verify signed tag and production policy
+        if: github.event_name == 'push'
         env:
-          BUMP: ${{ inputs.bump }}
-          SET_VERSION: ${{ inputs.version }}
-          DRY_RUN: ${{ inputs.dry_run }}
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/release_bump.sh
+          RELEASE_TAG_PUBLIC_KEY: ${{ vars.RELEASE_TAG_PUBLIC_KEY }}
+        run: bash .github/scripts/validate_release.sh
+      - name: Resolve checkout and version
+        id: source
+        run: |
+          python3 scripts/bump_version.py --bump patch --dry-run >/dev/null
+          current=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$GITHUB_REF_NAME" = "v$current"
+          fi
+          echo "version=$current" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   verify:
-    needs: bump-version
+    needs: validate
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository] same-repo reuse
     with:
-      ref: ${{ needs.bump-version.outputs.sha }}
+      ref: ${{ needs.validate.outputs.sha }}
 
   install-smoke:
-    needs: bump-version
+    if: github.event_name == 'push'
+    needs: validate
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -82,7 +69,7 @@ jobs:
           disable-telemetry: true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.bump-version.outputs.sha }}
+          ref: ${{ needs.validate.outputs.sha }}
           persist-credentials: false
       - id: setup-uv-1
         continue-on-error: true
@@ -99,20 +86,17 @@ jobs:
         run: uv sync --locked --group sdk-check
       - name: Smoke-test remote install
         env:
-          REF: ${{ needs.bump-version.outputs.sha }}
+          REF: ${{ needs.validate.outputs.sha }}
         run: >
           uv run --group sdk-check python scripts/smoke_install_plugin.py
           --repo VibeBB/document-agent --ref "$REF" --repo-path plugins/doc
 
-  release:
-    needs: [bump-version, verify, install-smoke]
+  build:
+    needs: validate
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    permissions:
-      contents: write # creates the v<version> tag and GitHub release
     env:
-      VERSION: ${{ needs.bump-version.outputs.version }}
-      SHA: ${{ needs.bump-version.outputs.sha }}
+      VERSION: ${{ needs.validate.outputs.version }}
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
@@ -120,7 +104,7 @@ jobs:
           disable-telemetry: true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.bump-version.outputs.sha }}
+          ref: ${{ needs.validate.outputs.sha }}
           persist-credentials: false
       - id: setup-uv-2
         continue-on-error: true
@@ -143,23 +127,43 @@ jobs:
           cp LICENSE THIRD_PARTY_NOTICES.md plugins/doc/
           (cd plugins && zip -r "../dist/doc-plugin-v${VERSION}.zip" doc)
           rm plugins/doc/LICENSE plugins/doc/THIRD_PARTY_NOTICES.md
-      - name: Note dry-run release skip
-        if: ${{ inputs.dry_run }}
-        run: |
-          echo "dry-run: skipped creating release v${VERSION} at ${SHA}"
-      - name: Create release and tag
-        if: ${{ !inputs.dry_run }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: doc-release-${{ github.run_id }}
+          path: dist/*.zip
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    if: github.event_name == 'push'
+    needs: [validate, verify, install-smoke, build]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+          disable-telemetry: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          persist-credentials: false
+      - name: Recheck production policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/validate_release.sh --environment-only
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: doc-release-${{ github.run_id }}
+          path: dist
+          digest-mismatch: error
+      - name: Create GitHub Release for the existing tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          retry() {
-            local attempt
-            for attempt in 1 2 3 4 5; do
-              "$@" && return 0
-              sleep $((attempt * 10))
-            done
-            return 1
-          }
-          retry gh release create "v${VERSION}" --target "$SHA" \
-            --title "doc v${VERSION}" --generate-notes dist/*.zip
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "doc $GITHUB_REF_NAME" --generate-notes dist/*.zip
