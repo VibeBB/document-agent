@@ -94,6 +94,15 @@ def test_set_version(tmp_path: Path, option: tuple[str, ...]) -> None:
     assert _versions(root) == ["2.5.0"] * 5
 
 
+@pytest.mark.parametrize("option", [(), ("--set",)])
+def test_set_rejects_empty(tmp_path: Path, option: tuple[str, ...]) -> None:
+    root = _make_repo(tmp_path)
+    proc = _run(*option, "", "--root", str(root))
+    assert proc.returncode == 1
+    assert "is not X.Y.Z" in proc.stderr
+    assert _versions(root) == ["0.1.0"] * 5
+
+
 def test_set_rejects_lower(tmp_path: Path) -> None:
     root = _make_repo(tmp_path)
     proc = _run("--set", "0.1.0", "--root", str(root))

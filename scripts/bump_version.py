@@ -123,8 +123,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         current = _check_consistent(_read_versions(root))
-        requested = args.version or args.set_version
-        if requested:
+        requested = args.version if args.version is not None else args.set_version
+        if requested is not None:
             new = requested.lstrip("v")
             if not SEMVER_RE.match(new):
                 raise BumpError(f"--set '{new}' is not X.Y.Z")
