@@ -55,6 +55,8 @@ impact.
 
 ## Releases
 
-Maintainers run the `release` workflow manually with `workflow_dispatch`.
-Contributors should not bump versions; maintainers perform version bumps as
-part of the release process.
+Contributors should not bump versions. Maintainers run **Release bump PR**
+on `main`, review and merge the PR after its required checks pass, and push a
+signed annotated version tag from the verified `main` commit. The tag starts
+**Release**, which publishes only after `production` approval. See the
+[release process](docs/operations.md#release-process) for the full procedure.

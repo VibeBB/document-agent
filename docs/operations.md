@@ -172,11 +172,9 @@ sdk/tools `==1.54.0` -> `==1.55.1`, ruff `==0.17.0` -> `==0.17.1`, uv `==0.13.0`
   may gain a paths filter, or a required check can be skipped and auto-merge
   stalls.
 - **"Allow GitHub Actions to create and approve pull requests"** must stay
-  on: the release workflow's fallback path opens and auto-merges a
-  version-bump PR when direct push is rejected.
-- The branch ruleset requires **0 approving reviews** by design (solo
-  maintainer plus bot auto-merge, including the unattended release
-  fallback). Raising it makes release auto-merge PRs need human approval.
+  on so **Release bump PR** can open a version-bump PR. The workflow does
+  not approve or merge the PR; a maintainer handles review and merge under
+  the normal `main` rules after the required checks pass.
 
 ## CI runner network auditing
 
@@ -207,21 +205,17 @@ failure — the leg does not silently revert to advisory.
 
 ## Settings-level posture (recorded decisions)
 
-The following live in repository Settings rather than code; they are
-intentional for the solo-maintainer bot-merge workflow and are recorded
-here so audits do not re-flag them:
+The following live in repository Settings rather than code:
 
-- Branch protection does not require approving reviews, code owners, or
-  "apply to administrators": every merge is performed by automation
-  (digest-lock, version-bump, and Devin PRs), so required approvers would
-  only add friction to a pipeline that already gates on the required-check
-  set. OpenSSF Scorecard reports this as Branch-Protection 3 and
-  Code-Review 0; that is the recorded trade-off, not an oversight.
+- Keep the required checks on `main` and require code-owner review for
+  owned paths. The version-bump PR follows those rules and is merged by a
+  maintainer, not the release workflow.
 - The Dependency graph must stay enabled for `dependency-review.yml` to
   evaluate pull requests.
-- `release.yml` is dispatch-only; run it once with `dry_run=true` before
-  the first real release to rehearse bump, verify, and install-smoke
-  without creating a GitHub release.
+- Configure the `production` environment and repository public key as
+  described in the [release process](#release-process). The `dry_run`
+  input on **Release bump PR** checks only version and tag availability;
+  **Release** verifies, smoke-tests, and builds after a signed tag push.
 
 
 - 2026-11-21: Dependency sweep. sdk/tools `==1.62.0` -> `==1.63.1`, uv `==0.13.8`
