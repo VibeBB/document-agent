@@ -24,9 +24,8 @@ installation steps are in the [product README](../README.md).
 2. If GitHub puts the bot PR's Actions runs in approval-required status,
    approve those runs. Review and merge the bump PR after its required PR
    checks pass, then confirm CI passed on the resulting main commit.
-3. Sign an annotated `vX.Y.Z` tag on that commit and push that exact tag.
-   Configure the armored OpenPGP public key in the repository Actions
-   variable `RELEASE_TAG_PUBLIC_KEY`. Do not put a private key in Actions.
+3. Create a `vX.Y.Z` tag on that commit and push that exact tag. Both
+   lightweight and annotated tags are accepted; no signature is required.
 4. **Release** verifies the tag, version, main ancestry, and the
    `production` environment policy. It runs CI, smoke-tests the plugin
    install at the tagged commit, and builds its ZIP. After a reviewer
@@ -212,10 +211,10 @@ The following live in repository Settings rather than code:
   maintainer, not the release workflow.
 - The Dependency graph must stay enabled for `dependency-review.yml` to
   evaluate pull requests.
-- Configure the `production` environment and repository public key as
+- Configure the `production` environment as
   described in the [release process](#release-process). The `dry_run`
   input on **Release bump PR** checks only version and tag availability;
-  **Release** verifies, smoke-tests, and builds after a signed tag push.
+  **Release** verifies, smoke-tests, and builds after a version tag push.
 
 
 - 2026-11-21: Dependency sweep. sdk/tools `==1.62.0` -> `==1.63.1`, uv `==0.13.8`

@@ -34,11 +34,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify signed tag and production policy
+      - name: Verify release tag and production policy
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG_PUBLIC_KEY: ${{ vars.RELEASE_TAG_PUBLIC_KEY }}
         run: bash .github/scripts/validate_release.sh
       - name: Resolve checkout and version
         id: source

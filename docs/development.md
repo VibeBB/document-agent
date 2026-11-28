@@ -86,7 +86,7 @@ staging and branch rules in `AGENTS.md`.
 The current package and plugin manifest version is `0.1.0`; the repository
 bump PR workflow keeps version declarations and `uv.lock` synchronized.
 `.github/workflows/release-bump.yml` opens the version PR, and
-`.github/workflows/release.yml` publishes from a signed tag after approval.
+`.github/workflows/release.yml` publishes from a version tag after approval.
 See [operations](operations.md#release-process)
 before changing the release process. The declared SDK version is
 `openhands-sdk==1.63.1` (also checked by the exact README declaration).

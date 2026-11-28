@@ -54,5 +54,5 @@ case "$status" in
 esac
 pr_url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
   --title "Release v$version: update version files" \
-  --body "Merge after the required checks, then sign and push v$version from the verified main commit.")
+  --body "Merge after the required checks, then create and push v$version from the verified main commit.")
 echo "version-bump PR: $pr_url" >> "$GITHUB_STEP_SUMMARY"
