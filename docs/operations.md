@@ -236,3 +236,9 @@ When sweeping dependencies to latest releases:
 
 - 2026-10-29: Added `scripts/lint_workflows_local.sh`
   for local workflow lint parity with workflow-lint.yml.
+
+- 2026-11-29: Dependency sweep. sdk/tools `==1.63.1` -> `==1.64.1`, uv `==0.13.9`
+  -> `==0.13.10`, zizmor `1.32.0` -> `1.33.1`, codeql-action v4.39.5,
+  anchore/sbom-action v0.24.4 where used. Repo-specific updates: ruff 0.17.5 -> 0.17.6.
+  Full changelog review:
+  [SDK v1.64.1 feature evaluation](research/sdk-v1.64.1-feature-evaluation.md).
