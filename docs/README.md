@@ -59,6 +59,7 @@ decisions.
 | [SDK v1.62.0 evaluation](research/sdk-v1.62.0-feature-evaluation.md) | SDK v1.62.0 adoption review |
 | [SDK v1.63.1 evaluation](research/sdk-v1.63.1-feature-evaluation.md) | SDK v1.63.1 adoption review |
 | [`research/sdk-v1.64.1-feature-evaluation.md`](research/sdk-v1.64.1-feature-evaluation.md) | OpenHands SDK v1.64.1 adoption review |
+| [`research/sdk-v1.65.0-feature-evaluation.md`](research/sdk-v1.65.0-feature-evaluation.md) | OpenHands SDK v1.65.0 adoption review |
 | [Agent Canvas v1.25 evaluation](research/ac-v1.25-feature-evaluation.md) | Agent Canvas / OpenHands platform surface adoption review |
 
 ## Accepted architecture decisions

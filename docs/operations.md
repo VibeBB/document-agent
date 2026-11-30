@@ -6,8 +6,8 @@ product overview see the [README](../README.md).
 
 ## Supported runtime and availability
 
-The plugin manifest and Python project are currently version `1.2.0`. The
-declared target is OpenHands Software Agent SDK v1.64.1, with Python 3.12+
+The plugin manifest and Python project are currently version `1.2.1`. The
+declared target is OpenHands Software Agent SDK v1.65.0, with Python 3.12+
 for repository development. There is no doc tools image: hooks and the MCP
 server invoke host `python3`; plugin record, liaison, figure, and lint
 scripts use only the Python standard library. The SDK/tool packages are
@@ -242,3 +242,8 @@ When sweeping dependencies to latest releases:
   anchore/sbom-action v0.24.4 where used. Repo-specific updates: ruff 0.17.5 -> 0.17.6.
   Full changelog review:
   [SDK v1.64.1 feature evaluation](research/sdk-v1.64.1-feature-evaluation.md).
+
+- 2026-11-30: Dependency sweep. sdk/tools `==1.64.1` -> `==1.65.0`;
+  Python lockfiles regenerated with current compatible transitive versions.
+  Full changelog review:
+  [SDK v1.65.0 feature evaluation](research/sdk-v1.65.0-feature-evaluation.md).
