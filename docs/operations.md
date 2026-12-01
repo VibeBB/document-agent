@@ -6,7 +6,7 @@ product overview see the [README](../README.md).
 
 ## Supported runtime and availability
 
-The plugin manifest and Python project are currently version `1.2.1`. The
+The plugin manifest and Python project are currently version `1.2.2`. The
 declared target is OpenHands Software Agent SDK v1.65.0, with Python 3.12+
 for repository development. There is no doc tools image: hooks and the MCP
 server invoke host `python3`; plugin record, liaison, figure, and lint
