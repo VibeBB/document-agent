@@ -95,7 +95,11 @@ def test_native_figure_view_preserves_verified_producer_ancestry(
         "method": "tools/call",
         "params": {
             "name": "doc_view_figure",
-            "arguments": {"path": "detail.png", "session_id": "reader"},
+            "arguments": {
+                "path": "detail.png",
+                "session_id": "reader",
+                "workspace": str(tmp_path),
+            },
         },
     }
     output = io.StringIO()
@@ -465,7 +469,8 @@ def test_mcp_view_figure_returns_inline_image_and_records_event(
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 result = await session.call_tool(
-                    "doc_view_figure", {"path": "figure.png"}
+                    "doc_view_figure",
+                    {"path": "figure.png", "workspace": str(tmp_path)},
                 )
                 assert not result.is_error
                 assert [item.type for item in result.content] == ["image", "text"]
