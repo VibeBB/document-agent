@@ -42,7 +42,9 @@ sub-agent and a `reconcile` of both reviews (one `tiebreak` round if they split;
 split stays `unknown`). A changed image has a new hash and needs a fresh review. Never use a
 vision impression as a pass/fail gate.
 
-Use `doc_figures --brief <work dir>/doc-brief.json` to inventory Markdown and HTML image
+Pass the selected conversation directory as an absolute `workspace` argument to
+every Doc MCP tool. Resolve other paths relative to that directory.
+Use `doc_figures` with `brief: <work dir>/doc-brief.json` to inventory Markdown and HTML image
 references and Mermaid blocks. `doc_view_figure` accepts workspace PNG, JPEG, GIF, and WebP
 images up to 5 MiB. It appends an image-observation event and returns a source event ID; bind
 the review with both `source_event_id` and `image_path`. SVG must be rendered to PNG by the owning

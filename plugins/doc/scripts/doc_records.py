@@ -248,7 +248,7 @@ def _archive_legacy(log: Path) -> None:
     log.rename(target)
 
 
-def _session_id(body: Mapping[str, Any]) -> str | None:
+def resolve_session_id(body: Mapping[str, Any]) -> str | None:
     """Use explicit/native context; never guess a session from shared marker files."""
     supplied = body.get("session_id")
     if supplied is not None and (
@@ -266,9 +266,10 @@ def _session_id(body: Mapping[str, Any]) -> str | None:
 
 
 def _append(kind: str, body: dict[str, Any], root: Path) -> dict[str, Any]:
-    log = records_dir(root) / LOG_FILES[kind]
+    log = workspace_path(records_dir(root) / LOG_FILES[kind], root)
+    lock_path = workspace_path(log.parent / ".lock", root)
     log.parent.mkdir(parents=True, exist_ok=True)
-    with (log.parent / ".lock").open("a", encoding="utf-8") as lock:
+    with lock_path.open("a", encoding="utf-8") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         _archive_legacy(log)
         existing, problems = _vrp.verify_log(log, kind)
@@ -298,7 +299,7 @@ def _append(kind: str, body: dict[str, Any], root: Path) -> dict[str, Any]:
             "writer": writer,
             **{key: value for key, value in body.items() if value is not None},
         }
-        session_id = _session_id(body)
+        session_id = resolve_session_id(body)
         if session_id is not None:
             record["session_id"] = session_id
         record["event_id"] = _vrp.compute_event_id(record)
@@ -446,10 +447,10 @@ def record_vision_review(
             raise ValueError(f"image is not a file: {image}")
         body["image_path"] = relative
         body["image_sha256"] = _vrp.observed_image_revision(
-            {**body, "session_id": _session_id(body)}, base, PLUGIN
+            {**body, "session_id": resolve_session_id(body)}, base, PLUGIN
         ) or sha256_file(path)
     body["image_delivery"] = _vrp.review_image_delivery(
-        {**body, "session_id": _session_id(body)}, base, PLUGIN
+        {**body, "session_id": resolve_session_id(body)}, base, PLUGIN
     )
     own = _own(_workspace(base))
     errors = _vrp.impression_errors(body.get("impression"))
@@ -467,7 +468,7 @@ def _round_errors(
     reviewer = str(body.get("reviewer"))
     if reviewer == "primary":
         scope_errors = _vrp.primary_scope_errors(
-            {**body, "session_id": _session_id(body), "plugin": PLUGIN}, base
+            {**body, "session_id": resolve_session_id(body), "plugin": PLUGIN}, base
         )
         if scope_errors:
             return scope_errors
@@ -475,7 +476,7 @@ def _round_errors(
             return ["a primary review cannot reference another primary"]
         return []
     image = (base / str(body.get("image_path") or "")).resolve()
-    session_id = _session_id(body)
+    session_id = resolve_session_id(body)
     reference = body.get("primary_event_id")
     all_reviews = own.get("vision_review", [])
     delegated = _vrp.review_primary(
@@ -548,7 +549,7 @@ def record_reconcile(
     if missing:
         raise ValueError(f"unknown vision review event ids: {missing}")
     reviews = [by_id[event] for event in request]
-    session_id = _session_id(payload)
+    session_id = resolve_session_id(payload)
     if (
         session_id != reviews[0].get("session_id")
         and (not session_id or session_id != reviews[0].get("coordinator_session_id"))

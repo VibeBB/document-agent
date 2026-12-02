@@ -24,9 +24,6 @@ HOOK_SCRIPTS = PLUGIN_ROOT / "hooks" / "scripts"
 if str(HOOK_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(HOOK_SCRIPTS))
 
-from _provenance import (  # type: ignore[reportMissingImports]  # noqa: E402
-    events_path,
-)
 from _records import (  # type: ignore[reportMissingImports]  # noqa: E402
     capture_image_delivery,
     producer_image_metadata,
@@ -36,7 +33,7 @@ from doc_brief import (  # type: ignore[reportMissingImports]  # noqa: E402
     validate_brief,
 )
 from doc_lint import build_report  # type: ignore[reportMissingImports]  # noqa: E402
-from doc_records import _session_id  # type: ignore[reportMissingImports]  # noqa: E402
+from doc_records import resolve_session_id, workspace_path  # type: ignore[reportMissingImports]  # noqa: E402
 
 IMAGE_OBSERVATIONS = Path("observations/doc/image-observations.jsonl")
 VISION_REVIEWS = Path("observations/doc/vision-reviews.jsonl")
@@ -317,7 +314,10 @@ def _append_image_observation(
     }
     if tool_call_id is not None:
         payload["tool_call_id"] = tool_call_id
-    log = events_path(payload, "DOC_IMAGE_OBSERVATIONS", IMAGE_OBSERVATIONS)
+    override = os.environ.get("DOC_IMAGE_OBSERVATIONS")
+    log = workspace_path(
+        Path(override).expanduser() if override else IMAGE_OBSERVATIONS, root
+    )
     claim = producer_image_metadata(image, data, root).get("vibebb_image_identity")
     metadata = {
         "path": str(image),
@@ -328,7 +328,7 @@ def _append_image_observation(
     }
     payload.update(
         {
-            "session_id": _session_id({"session_id": session_id}),
+            "session_id": resolve_session_id({"session_id": session_id}),
             "tool_response": {
                 "content": [
                     {"type": "text", "text": json.dumps({"inline_images": [metadata]})},
@@ -439,13 +439,14 @@ def view_figure(
     }
 
 
-def lint(brief: str, mode: str = "full") -> dict[str, Any]:
-    root = _workspace_root()
+def lint(brief: str, mode: str = "full", root: Path | None = None) -> dict[str, Any]:
+    root = _workspace_root(root)
     _, brief_path, _ = _brief_targets(brief, root)
     if mode not in {"full", "brief_only"}:
         raise ValueError("mode must be 'full' or 'brief_only'")
     if mode == "brief_only":
         return {"ok": True, "report": build_report(brief_path, root, brief_only=True)}
+    report_path = workspace_path(brief_path.with_name("doc-lint.json"), root)
     script = LINT_SCRIPTS / "doc_lint.py"
     result = subprocess.run(
         [sys.executable, str(script), "--brief", str(brief_path), "--root", str(root)],
@@ -461,7 +462,6 @@ def lint(brief: str, mode: str = "full") -> dict[str, Any]:
                 result.stderr.strip() or result.stdout.strip() or "doc-lint failed"
             ],
         }
-    report_path = brief_path.with_name("doc-lint.json")
     try:
         report: object = json.loads(report_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
