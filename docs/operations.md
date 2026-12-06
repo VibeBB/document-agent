@@ -1,5 +1,28 @@
 # Operations
 
+## 2026-12-06 tooling update
+
+- [uv 0.13.11](https://github.com/astral-sh/uv/releases/tag/0.13.11),
+  [0.13.12](https://github.com/astral-sh/uv/releases/tag/0.13.12), and
+  [0.13.13](https://github.com/astral-sh/uv/releases/tag/0.13.13): adopt
+  credential selection/redaction, archive extraction, and resolver fixes
+  through the existing required version. Keep preview indexes and lockfile
+  features disabled; no package-index migration or Pyodide build is needed.
+  The managed Python refresh does not change the selected Python minor.
+- [Harden-Runner v2.24.0](https://github.com/step-security/harden-runner/releases/tag/v2.24.0):
+  adopt the network attribution, DNS, and cache-mode fixes without changing
+  network policy or enabling the enterprise Secure Registry.
+- [setup-uv v10.4.1](https://github.com/astral-sh/setup-uv/releases/tag/v10.4.1)
+  and [v10.4.2](https://github.com/astral-sh/setup-uv/releases/tag/v10.4.2):
+  adopt the checksum refresh and version-manifest mirror fix. Keep the current
+  mirror policy and resolve the version from the project pin where configured.
+
+- [OpenHands SDK and tools 1.66.0](https://github.com/OpenHands/software-agent-sdk/releases/tag/v1.66.0):
+  adopt the pause and condensation fixes for SDK conversations, URL-safe
+  Fernet derivation, and fail-closed settings reads in server builds. Existing
+  encrypted tokens retain the same key bytes. Keep the configured models and
+  gateway metadata behavior; this update does not deploy the remote server.
+
 Operational detail for maintainers and installers: the release process,
 plugin update caveats, runtime surfaces, and verification recipes. For a
 product overview see the [README](../README.md).
@@ -7,7 +30,7 @@ product overview see the [README](../README.md).
 ## Supported runtime and availability
 
 The plugin manifest and Python project are currently version `1.2.2`. The
-declared target is OpenHands Software Agent SDK v1.65.0, with Python 3.12+
+declared target is OpenHands Software Agent SDK v1.66.0, with Python 3.12+
 for repository development. There is no doc tools image: hooks and the MCP
 server invoke host `python3`; plugin record, liaison, figure, and lint
 scripts use only the Python standard library. The SDK/tool packages are

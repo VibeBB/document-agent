@@ -653,7 +653,9 @@ def test_mcp_inbox_and_respond_round_trip(tmp_path: Path) -> None:
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    write_request(tmp_path, "panel")
+    workspace = tmp_path / "selected"
+    workspace.mkdir()
+    write_request(workspace, "panel")
     env = {**os.environ, "OPENHANDS_PROJECT_DIR": str(tmp_path)}
 
     async def exercise() -> None:
@@ -669,18 +671,28 @@ def test_mcp_inbox_and_respond_round_trip(tmp_path: Path) -> None:
                 names = {tool.name for tool in tools.tools}
                 assert "doc_ux_inbox" in names
                 assert "doc_ux_respond" in names
-                inbox = await session.call_tool("doc_ux_inbox", {})
+                for arguments in ({}, {"workspace": str(tmp_path / "..")}):
+                    invalid = await session.call_tool("doc_ux_inbox", arguments)
+                    assert invalid.is_error
+                inbox = await session.call_tool(
+                    "doc_ux_inbox", {"workspace": str(workspace)}
+                )
                 assert inbox.structured_content is not None
                 assert inbox.structured_content["requests"][0]["state"] == "new"
                 answered = await session.call_tool(
                     "doc_ux_respond",
-                    response_input("panel", "accepted"),
+                    {
+                        **response_input("panel", "accepted"),
+                        "workspace": str(workspace),
+                    },
                 )
                 assert not answered.is_error
                 assert answered.structured_content is not None
                 assert answered.structured_content["ok"] is True
 
     asyncio.run(exercise())
+    assert (workspace / "liaison/panel.ux-response.json").is_file()
+    assert not (tmp_path / "liaison").exists()
 
 
 def test_doctor_reports_unanswered_liaison_requests(tmp_path: Path) -> None:

@@ -12,6 +12,7 @@ from doc_records import (
     records_digest,
     records_search,
     records_summary,
+    workspace_path,
 )
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
@@ -200,33 +201,61 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
+for tool in TOOLS:
+    schema = tool["inputSchema"]
+    tool["inputSchema"] = {
+        **schema,
+        "properties": {
+            **schema["properties"],
+            "workspace": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Absolute path of the selected conversation workspace.",
+            },
+        },
+        "required": [*schema.get("required", []), "workspace"],
+    }
+
+
 def _call(
     name: str, args: dict[str, Any], tool_call_id: object = None
 ) -> dict[str, Any]:
+    args = args.copy()
+    workspace = args.pop("workspace", None)
+    if not isinstance(workspace, str) or not Path(workspace).is_absolute():
+        raise ValueError(
+            "workspace must be the absolute path of the conversation workspace"
+        )
+    root = workspace_path(workspace)
+    if not root.is_dir():
+        raise ValueError("workspace must be an existing directory")
     record_tools = {
         f"doc_record_{k.replace('-', '_')}": v for k, v in RECORDERS.items()
     }
     if name in record_tools:
-        return record_tools[name](args)
+        return record_tools[name](args, root)
     if name == "doc_records_status":
-        return records_summary()
+        return records_summary(root)
     if name == "doc_records_digest":
-        return records_digest()
+        return records_digest(root)
     if name == "doc_records_search":
-        return records_search(args)
+        return records_search(args, root)
     if name == "doc_lint":
         from doc_figures import lint
 
-        return lint(args["brief"], args.get("mode", "full"))
+        return lint(args["brief"], args.get("mode", "full"), root)
     if name in {"doc_figures", "doc_figure", "doc_view_figure"}:
         from doc_figures import figure_metadata, figures, view_figure
 
         if name == "doc_figures":
-            return figures(args["brief"])
+            return figures(args["brief"], root)
         if name == "doc_figure":
-            return figure_metadata(args["path"])
+            return figure_metadata(args["path"], root)
         result = view_figure(
-            args["path"], tool_call_id=tool_call_id, session_id=args.get("session_id")
+            args["path"],
+            root,
+            tool_call_id=tool_call_id,
+            session_id=args.get("session_id"),
         )
         image = result.pop("image", None)
         text = result.pop("text", None)
@@ -244,7 +273,9 @@ def _call(
         import doc_slp
 
         return (
-            doc_slp.ux_inbox() if name == "doc_ux_inbox" else doc_slp.ux_respond(args)
+            doc_slp.ux_inbox(root)
+            if name == "doc_ux_inbox"
+            else doc_slp.ux_respond(args, root)
         )
     raise ValueError(f"unknown tool: {name}")
 

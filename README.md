@@ -6,7 +6,7 @@
 
 ## English
 
-> OpenHands Software Agent SDK v1.65.0
+> OpenHands Software Agent SDK v1.66.0
 
 ### Turn your hardware project into clear product documents
 
