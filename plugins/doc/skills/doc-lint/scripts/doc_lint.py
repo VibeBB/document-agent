@@ -451,10 +451,19 @@ def _source_problems(root: Path, brief: dict[str, object]) -> list[str]:
 
 
 def build_report(
-    brief_path: Path, root: Path, brief_only: bool = False
+    brief_path: Path,
+    root: Path,
+    brief_only: bool = False,
+    require_kinds: tuple[str, ...] = (),
 ) -> dict[str, object]:
     brief, brief_digest = load_brief(brief_path)
     brief_problems, targets = validate_brief(brief)
+    target_kinds = {target.kind for target in targets}
+    brief_problems.extend(
+        f"missing required document kind: {kind}"
+        for kind in require_kinds
+        if kind not in target_kinds
+    )
     top = _as_dict(brief) or {}
     brief_problems.extend(_source_problems(root, top))
     product = _as_dict(top.get("product")) or {}
@@ -515,6 +524,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--brief-only", action="store_true")
     parser.add_argument("--no-write", action="store_true")
+    parser.add_argument("--require-kind", action="append", choices=sorted(LAUNCH_KINDS))
     args = parser.parse_args(argv)
     brief_path = cast(Path, args.brief)
     root = cast(Path, args.root)
@@ -522,7 +532,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"doc-lint: root {root} is not a directory", file=sys.stderr)
         return 2
     try:
-        report = build_report(brief_path, root, brief_only=bool(args.brief_only))
+        report = build_report(
+            brief_path,
+            root,
+            brief_only=bool(args.brief_only),
+            require_kinds=tuple(args.require_kind or ()),
+        )
     except BriefError as exc:
         print(f"doc-lint: {exc}", file=sys.stderr)
         return 2

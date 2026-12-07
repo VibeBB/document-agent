@@ -60,6 +60,20 @@ def test_launch_example_passes(doc_lint: ModuleType, launch_ws: Path) -> None:
     ]
 
 
+def test_launch_lint_rejects_an_undeclared_requested_kind(
+    doc_lint: ModuleType, launch_ws: Path
+) -> None:
+    path = launch_ws / BRIEF_REL
+    options = ["--brief", str(path), "--root", str(launch_ws), "--no-write"]
+    assert doc_lint.main([*options, "--require-kind", "demo_script"]) == 0
+    brief = json.loads(path.read_text(encoding="utf-8"))
+    brief["targets"] = [
+        item for item in brief["targets"] if item["kind"] != "demo_script"
+    ]
+    path.write_text(json.dumps(brief), encoding="utf-8")
+    assert doc_lint.main([*options, "--require-kind", "demo_script"]) == 1
+
+
 def test_launch_kinds_need_schema_0_2(doc_lint: ModuleType, launch_ws: Path) -> None:
     brief = _brief(launch_ws)
     brief["schema_version"] = "0.1"
