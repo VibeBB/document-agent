@@ -89,6 +89,14 @@ def test_native_figure_view_preserves_verified_producer_ancestry(
         )
     import doc_mcp
 
+    monkeypatch.setenv("HOME", str(tmp_path.with_name(f"{tmp_path.name}-home")))
+    registry = Path.home() / ".openhands/workspaces.json"
+    registry.parent.mkdir(parents=True, exist_ok=True)
+    registry.write_text(
+        json.dumps({"schema_version": 1, "workspaces": [{"path": str(tmp_path)}]}),
+        encoding="utf-8",
+    )
+
     request = {
         "jsonrpc": "2.0",
         "id": "view-detail",
@@ -457,9 +465,16 @@ def test_mcp_view_figure_returns_inline_image_and_records_event(
     image = tmp_path / "figure.png"
     image.write_bytes(_png())
     monkeypatch.delenv("DOC_IMAGE_OBSERVATIONS", raising=False)
+    home = tmp_path.with_name(f"{tmp_path.name}-home")
+    registry = home / ".openhands/workspaces.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(
+        json.dumps({"schema_version": 1, "workspaces": [{"path": str(tmp_path)}]}),
+        encoding="utf-8",
+    )
 
     async def exercise() -> None:
-        env = {**os.environ, "OPENHANDS_PROJECT_DIR": str(tmp_path)}
+        env = {**os.environ, "HOME": str(home), "OPENHANDS_PROJECT_DIR": str(tmp_path)}
         params = StdioServerParameters(
             command=sys.executable,
             args=[str(SCRIPTS / "doc_tool.py"), "mcp_server"],
