@@ -58,10 +58,11 @@ goes back to the user as open questions.
 7. **Verify** from the workspace root:
 
    ```bash
-   python3 <doc plugin root>/skills/doc-lint/scripts/doc_lint.py --brief doc-work/<slug>/doc-brief.json --no-write
+   python3 <doc plugin root>/skills/doc-lint/scripts/doc_lint.py --brief doc-work/<slug>/doc-brief.json --no-write --require-kind <requested-kind>
    ```
 
-   The verdict must be `pass`, and `launch-outline.md`, `launch-review.md`, and every target
+   Repeat `--require-kind` for every requested kind. The verdict must be `pass`,
+   and `launch-outline.md`, `launch-review.md`, and every target
    must exist. List anything missing under `Missing:` — never claim it exists.
 8. **Report**, in the conversation language: the documents written; the key messages;
    `Lint:` the verdict; `Review:` applied and declined findings; `Open questions:` every open

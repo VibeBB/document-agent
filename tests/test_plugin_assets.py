@@ -274,9 +274,12 @@ def test_mcp_server_config_is_shared_by_every_agent() -> None:
     config = json.loads((PLUGIN_ROOT / ".mcp.json").read_text(encoding="utf-8"))
     servers = config["mcpServers"]
     assert set(servers) == {"doc"}
+    server = servers["doc"]
+    shell_command = server["args"][1]
+    legacy = {**server, "args": ["-c", shell_command.replace(' "$1"', "", 1)]}
     for path in PLUGIN_ROOT.glob("agents/*.md"):
-        assert _frontmatter_mcp_config(path) == {"doc": servers["doc"]}, path.name
-    assert servers["doc"]["args"][-1].endswith('doc_tool.py" mcp_server')
+        assert _frontmatter_mcp_config(path) == {"doc": legacy}, path.name
+    assert shell_command.endswith('doc_tool.py" mcp_server')
 
 
 def _markdown_files() -> list[Path]:

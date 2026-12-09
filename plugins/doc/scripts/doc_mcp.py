@@ -12,8 +12,8 @@ from doc_records import (
     records_digest,
     records_search,
     records_summary,
-    workspace_path,
 )
+from workspace_registry import WorkspaceError, registered_workspace
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 VERSION = json.loads(
@@ -222,13 +222,7 @@ def _call(
 ) -> dict[str, Any]:
     args = args.copy()
     workspace = args.pop("workspace", None)
-    if not isinstance(workspace, str) or not Path(workspace).is_absolute():
-        raise ValueError(
-            "workspace must be the absolute path of the conversation workspace"
-        )
-    root = workspace_path(workspace)
-    if not root.is_dir():
-        raise ValueError("workspace must be an existing directory")
+    root = registered_workspace(workspace)
     record_tools = {
         f"doc_record_{k.replace('-', '_')}": v for k, v in RECORDERS.items()
     }
@@ -332,6 +326,11 @@ def _handle(message: object) -> dict[str, Any] | None:
                 raise ValueError("params.arguments must be an object")
             result = _call(params["name"], arguments, tool_call_id=request_id)
             wrapped = _result(result, error=result.get("ok") is False)
+        except WorkspaceError as exc:
+            wrapped = _result(
+                {"ok": False, "error_type": "WorkspaceError", "errors": [str(exc)]},
+                error=True,
+            )
         except (KeyError, OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
             wrapped = _result({"ok": False, "errors": [str(exc)]}, error=True)
         value = wrapped

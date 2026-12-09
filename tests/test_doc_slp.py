@@ -656,7 +656,14 @@ def test_mcp_inbox_and_respond_round_trip(tmp_path: Path) -> None:
     workspace = tmp_path / "selected"
     workspace.mkdir()
     write_request(workspace, "panel")
-    env = {**os.environ, "OPENHANDS_PROJECT_DIR": str(tmp_path)}
+    home = tmp_path / "home"
+    registry = home / ".openhands/workspaces.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text(
+        json.dumps({"schema_version": 1, "workspaces": [{"path": str(workspace)}]}),
+        encoding="utf-8",
+    )
+    env = {**os.environ, "HOME": str(home), "OPENHANDS_PROJECT_DIR": str(tmp_path)}
 
     async def exercise() -> None:
         params = StdioServerParameters(

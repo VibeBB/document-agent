@@ -119,9 +119,12 @@ def check_plugin(plugin_dir: Path) -> list[str]:
         if not isinstance(expected_doc_server, dict):
             continue
         agent_server = agent_mcp_config["doc"]
-        if agent_server.command != expected_doc_server.get(
-            "command"
-        ) or agent_server.args != expected_doc_server.get("args"):
+        shell_command = expected_doc_server["args"][1]
+        legacy_args = ["-c", shell_command.replace(' "$1"', "", 1)]
+        if (
+            agent_server.command != expected_doc_server.get("command")
+            or agent_server.args != legacy_args
+        ):
             reasons.append(
                 f"agent {agent.name!r} mcp_config['doc'] command/args "
                 "differ from .mcp.json"

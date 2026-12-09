@@ -1,5 +1,18 @@
 # Operations
 
+## AgentCanvas MCP workspace binding
+
+Every MCP tool call requires the absolute path of a workspace registered in
+`$HOME/.openhands/workspaces.json` by default. Custom deployments can set
+`OH_PERSISTENCE_DIR` in the broker process through operator-controlled
+configuration; the bundled MCP configuration does not expand it from
+conversation secrets. The registry includes registered projects within the
+state's `agent-canvas/workspaces` directory.
+The launcher rejects missing, unregistered,
+parent and symlink paths. Doc validates the path before running host tools.
+This binding is not authenticated per conversation: the model can name any
+registered workspace. Do not register workspaces that this agent must not access.
+
 ## 2026-12-06 tooling update
 
 - [uv 0.13.11](https://github.com/astral-sh/uv/releases/tag/0.13.11),
@@ -29,8 +42,8 @@ product overview see the [README](../README.md).
 
 ## Supported runtime and availability
 
-The plugin manifest and Python project are currently version `1.2.2`. The
-declared target is OpenHands Software Agent SDK v1.66.0, with Python 3.12+
+The plugin manifest and Python project declare the release version. The
+supported OpenHands Software Agent SDK is v1.66.0, with Python 3.12+
 for repository development. There is no doc tools image: hooks and the MCP
 server invoke host `python3`; plugin record, liaison, figure, and lint
 scripts use only the Python standard library. The SDK/tool packages are
