@@ -254,48 +254,48 @@
       "page_notes": [
         "Primary sources: `plugins/doc/scripts/doc_tool.py`, `plugins/doc/scripts/doc_mcp.py`, `plugins/doc/scripts/workspace_registry.py`, `plugins/doc/skills`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `plugins/doc/scripts/doc_tool.py` — Command-line entry point for document-agent records, liaison, figures, and MCP. | `plugins/doc/scripts/doc_mcp.py` — Minimal newline-delimited JSON-RPC MCP server using only the standard library. | `plugins/doc/scripts/workspace_registry.py` — Validate an AgentCanvas workspace selection on the host.",
         "Document-agent is stdlib/script-centered rather than Docker-image-centered. `doc_tool.py`, `doc_mcp.py`, hook scripts, and `doc_lint.py` are the real execution boundary; do not invent a tools container or host fallback story that this repository does not have.",
-        "Connect this page to the tools-image and verification pages. Document environment variables only when they are real implementation inputs, and distinguish development checkouts from installed released plugins."
+        "Connect this page to the runtime-dependency and verification pages. Document environment variables only when they are real implementation inputs, and distinguish development checkouts from installed released plugins."
       ],
       "parent": "OpenHands and AgentCanvas Plugin"
     },
     {
-      "title": "Container Toolchain and Supply Chain",
-      "purpose": "Parent page for the Docker images, pinned tools, digest locks, provenance, SBOM, vulnerability scanning, licensing, hardening, and release trust chain.",
+      "title": "Runtime Dependencies and Supply Chain",
+      "purpose": "Parent page for doc's stdlib/Python runtime dependencies, workflow pins, release zip trust chain, installation smoke tests, licensing, vulnerability posture, and repository hardening.",
       "page_notes": [
-        "Primary sources: `THIRD_PARTY_NOTICES.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
-        "This page is a router for supply-chain topics. Do not imply that a successful image build alone proves release provenance or vulnerability compliance.",
-        "Direct readers to the three child pages: image contents/build, digest/attestation/SBOM, and hardening/vulnerability/license controls."
+        "Primary sources: `pyproject.toml`, `uv.lock`, `THIRD_PARTY_NOTICES.md`, `docs/operations.md`, `.github/workflows/release.yml`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+        "doc ships no domain tools image. Its supply chain is source, Python dependency locks, declarative plugin assets, workflow pins, release zips, and install verification; do not copy sister-container language into these pages.",
+        "Use the child pages for the stdlib runtime/dependency surface, release zip and install-smoke trust chain, and hardening/vulnerability/license controls."
       ]
     },
     {
-      "title": "Tools Image Contents and Build",
-      "purpose": "Document the tools Dockerfile, base images, bundled domain tools, build arguments, cache strategy, non-root/runtime layout, smoke checks, and which operations must run inside the image.",
+      "title": "Stdlib Runtime and Dependency Surface",
+      "purpose": "Document the Python/uv dependency surface, standard-library plugin scripts, newline-delimited MCP server, workspace/plugin-root resolution, and why doc intentionally has no repository-owned tools Dockerfile.",
       "page_notes": [
-        "Primary sources: the repository's README, AGENTS.md, and docs index. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
-        "The image is part of the product boundary. Domain tools often must run only inside it; host availability is not a substitute. Distinguish required image contents from optional or experimental image targets.",
-        "Explain the practical developer path: build or pull the pinned image, use the launcher, and do not hand-edit digest locks. Cross-reference verification pages for image e2e coverage."
+        "Primary sources: `pyproject.toml`, `uv.lock`, `plugins/doc/scripts/doc_tool.py`, `plugins/doc/scripts/doc_mcp.py`, `plugins/doc/scripts/workspace_registry.py`, `docs/agents.md`, `docs/hooks.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `plugins/doc/scripts/doc_tool.py` — Command-line entry point for document-agent records, liaison, figures, and MCP. | `plugins/doc/scripts/doc_mcp.py` — Minimal newline-delimited JSON-RPC MCP server using only the standard library. | `plugins/doc/scripts/workspace_registry.py` — Validate an AgentCanvas workspace selection on the host.",
+        "The real runtime boundary is `doc_tool.py`, `doc_mcp.py`, hook scripts, and skill linters using Python stdlib inside the plugin runtime. There is no missing tools container to document or excuse.",
+        "Explain plugin-root resolution across development checkouts, installed-plugin locations, and the Docker conversation runtime without implying that doc itself runs a domain-tools container."
       ],
-      "parent": "Container Toolchain and Supply Chain"
+      "parent": "Runtime Dependencies and Supply Chain"
     },
     {
-      "title": "Digest Locks, Attestations, and SBOM",
-      "purpose": "Explain digest pinning, image-digests.json/tools-image.json ownership, release-image verification, Sigstore/GitHub attestation, package-level SPDX SBOM, and what each artifact proves.",
+      "title": "Release Zips, Install Smoke, and Versioning",
+      "purpose": "Explain version tags, validate_release policy checks, reusable CI verification, remote install smoke tests, release zip contents, production approval, GitHub Release creation, and what each step proves.",
       "page_notes": [
-        "Primary sources: `scripts/bump_version.py`, `scripts/smoke_install_plugin.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/bump_version.py` — Bump the doc plugin version across every version-bearing file. Updates plugins/doc/.plugin/plugin.json, pyproject.toml, both SKILL.md frontmatter lines and the document-agent package entry in uv.lock. Fails closed if the four source files disagree on the… | `scripts/smoke_install_plugin.py` — Smoke-test the real install path: install plugins/doc from the remote repo via ``openhands.sdk.plugin.install_plugin`` into a temporary directory (never ``~/.openhands`` — ``OH_PERSISTENCE_DIR`` is redirected), then re-run the same content assertions as…",
-        "A digest lock pins identity; attestation proves the published artifact chain; SBOM supports supply-chain review. None of these alone proves functional correctness. Do not describe checked-in development pins as rewritten by normal feature PRs if the publisher owns them.",
-        "Walk the trust chain in order from commit/tag to candidate image, gates, attested SBOM/provenance, approved promotion, and installed-plugin verification. Link to CI, Release, and Operations for the workflow implementation."
+        "Primary sources: `.github/workflows/release.yml`, `.github/scripts/validate_release.sh`, `scripts/smoke_install_plugin.py`, `scripts/bump_version.py`, `plugins/doc/.plugin/plugin.json`, `docs/operations.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/smoke_install_plugin.py` — Smoke-test the real install path: install plugins/doc from the remote repo via ``openhands.sdk.plugin.install_plugin`` into a temporary directory (never ``~/.openhands`` — ``OH_PERSISTENCE_DIR`` is redirected), then re-run the same content assertions as… | `scripts/bump_version.py` — Bump the doc plugin version across every version-bearing file. Updates plugins/doc/.plugin/plugin.json, pyproject.toml, both SKILL.md frontmatter lines and the document-agent package entry in uv.lock. Fails closed if the four source files disagree on the…",
+        "Release integrity for doc is source- and zip-centered: tag/version agreement, policy validation, CI reuse, remote install smoke, zip contents, and production approval. It does not include image digests, image attestations, or a package-level container SBOM.",
+        "Walk the chain from maintainer version bump to human-created stable tag, validation, verification, smoke install, zip build, production approval, and release publication. State clearly that install smoke does not prove document-authoring quality."
       ],
-      "parent": "Container Toolchain and Supply Chain"
+      "parent": "Runtime Dependencies and Supply Chain"
     },
     {
-      "title": "Hardening, Vulnerability, and License Controls",
-      "purpose": "Document Trivy gates, SARIF/code scanning, container hardening audits, license/notice controls, dependency update surveillance, deferrals, and approved exceptions.",
+      "title": "Hardening, Dependency, and License Controls",
+      "purpose": "Document workflow hardening, CodeQL, dependency review, Scorecard, actionlint/zizmor, dependency update surveillance and deferrals, license notices, secrets handling, and approved security exceptions.",
       "page_notes": [
-        "Primary sources: `scripts/check_dependency_updates.py`, `scripts/dependency_update_deferrals.json`, `THIRD_PARTY_NOTICES.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/check_dependency_updates.py` — Report dependency updates without modifying repository source files. Surfaces checked: direct/dev PyPI dependencies (compared against the resolved versions in uv.lock), uv.lock transitive drift via `uv lock --upgrade --dry-run`, the uv required-version pin,…",
-        "Vulnerability and license controls are policy gates with explicit waivers or deferrals, not informal judgment. Do not hide known upstream limitations; state whether a finding is fixed, deferred, waived, or not applicable.",
-        "Connect to workflow security and release operations. Mention pinned external tools and license boundaries such as subprocess-only copyleft use where relevant."
+        "Primary sources: `scripts/check_dependency_updates.py`, `scripts/dependency_update_deferrals.json`, `THIRD_PARTY_NOTICES.md`, `docs/operations.md`, `.github/workflows/codeql.yml`, `.github/workflows/dependency-review.yml`, `.github/workflows/scorecard.yml`, `.github/workflows/workflow-lint.yml`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/check_dependency_updates.py` — Report dependency updates without modifying repository source files. Surfaces checked: direct/dev PyPI dependencies (compared against the resolved versions in uv.lock), uv.lock transitive drift via `uv lock --upgrade --dry-run`, the uv required-version pin,…",
+        "Because doc ships no image, container vulnerability gates and image SBOM lessons are mostly not applicable. The applicable controls are workflow hardening, dependency update/review, static analysis, license attribution, and disciplined deferrals.",
+        "Connect dependency sweeps to the research/evaluation notes that record changelog review. Do not present Scorecard or dependency review as proof that generated documents are factually correct."
       ],
-      "parent": "Container Toolchain and Supply Chain"
+      "parent": "Runtime Dependencies and Supply Chain"
     },
     {
       "title": "Verification, Delivery, and Knowledge",
