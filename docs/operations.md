@@ -30,7 +30,7 @@ registered workspace. Do not register workspaces that this agent must not access
   adopt the checksum refresh and version-manifest mirror fix. Keep the current
   mirror policy and resolve the version from the project pin where configured.
 
-- [OpenHands SDK and tools 1.66.0](https://github.com/OpenHands/software-agent-sdk/releases/tag/v1.66.0):
+- [OpenHands SDK and tools 1.67.0](https://github.com/OpenHands/software-agent-sdk/releases/tag/v1.67.0):
   adopt the pause and condensation fixes for SDK conversations, URL-safe
   Fernet derivation, and fail-closed settings reads in server builds. Existing
   encrypted tokens retain the same key bytes. Keep the configured models and
@@ -43,7 +43,7 @@ product overview see the [README](../README.md).
 ## Supported runtime and availability
 
 The plugin manifest and Python project declare the release version. The
-supported OpenHands Software Agent SDK is v1.66.0, with Python 3.12+
+supported OpenHands Software Agent SDK is v1.67.0, with Python 3.12+
 for repository development. There is no doc tools image: hooks and the MCP
 server invoke host `python3`; plugin record, liaison, figure, and lint
 scripts use only the Python standard library. The SDK/tool packages are
@@ -283,3 +283,9 @@ When sweeping dependencies to latest releases:
   Python lockfiles regenerated with current compatible transitive versions.
   Full changelog review:
   [SDK v1.65.0 feature evaluation](research/sdk-v1.65.0-feature-evaluation.md).
+
+- 2026-12-10: Dependency sweep. sdk/tools `==1.66.0` -> `==1.67.0`,
+  codeql-action v4.39.5 -> v4.39.6; Python lockfiles regenerated without a
+  broad transitive upgrade.
+  Full changelog review:
+  [SDK v1.67.0 feature evaluation](research/sdk-v1.67.0-feature-evaluation.md).

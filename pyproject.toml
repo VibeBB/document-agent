@@ -15,7 +15,7 @@ dev = [
     "pytest-xdist>=3",
     "mcp>=2",
 ]
-sdk-check = ["openhands-sdk==1.66.0", "openhands-tools==1.66.0"]
+sdk-check = ["openhands-sdk==1.67.0", "openhands-tools==1.67.0"]
 
 [tool.uv]
 default-groups = ["dev"]
